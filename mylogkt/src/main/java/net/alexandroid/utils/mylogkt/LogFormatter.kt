@@ -8,10 +8,14 @@ import java.util.Locale
 
 /** Pure formatting logic, free of Android dependencies so it can be unit tested on the JVM. */
 internal object LogFormatter {
-    private const val OBJECT_CLASS = "net.alexandroid.utils.mylogkt.MyLogKt"
-    private const val FILE_CLASS = "net.alexandroid.utils.mylogkt.MyLogKtKt"
+    // Derived from the class itself so the names stay correct if the class is ever renamed or moved
+    private val OBJECT_CLASS: String = MyLogKt::class.java.name
+    private val FILE_CLASS: String = OBJECT_CLASS + "Kt"
 
-    private class CachedFormat(val pattern: String, val format: SimpleDateFormat)
+    /** Logcat drops everything above roughly 4000 bytes per entry. */
+    const val MAX_CHUNK_LENGTH = 4000
+
+    private class CachedFormat(val pattern: String, val format: SimpleDateFormat, val date: Date = Date())
 
     private val timeFormatter = ThreadLocal<CachedFormat?>()
 
@@ -48,6 +52,24 @@ internal object LogFormatter {
         if (msg.isNotEmpty()) result.append("=> ").append(msg)
         if (t != null) result.append("\n Throwable: ").append(stackTraceToString(t))
         return result.toString()
+    }
+
+    /** Splits [text] into pieces of at most [maxLength] chars, preferring line boundaries. */
+    fun chunk(text: String, maxLength: Int = MAX_CHUNK_LENGTH): List<String> {
+        require(maxLength > 0) { "maxLength must be positive" }
+        if (text.length <= maxLength) return listOf(text)
+        val chunks = ArrayList<String>()
+        var start = 0
+        while (start < text.length) {
+            var end = minOf(start + maxLength, text.length)
+            if (end < text.length) {
+                val newline = text.lastIndexOf('\n', end - 1)
+                if (newline > start) end = newline + 1
+            }
+            chunks.add(text.substring(start, end))
+            start = end
+        }
+        return chunks
     }
 
     fun truncate(text: String, maxLength: Int, marker: String): String {
@@ -101,7 +123,8 @@ internal object LogFormatter {
             cached = CachedFormat(pattern, SimpleDateFormat(pattern, Locale.getDefault()))
             timeFormatter.set(cached)
         }
-        return cached.format.format(Date(nowMillis))
+        cached.date.time = nowMillis
+        return cached.format.format(cached.date)
     }
 
     private fun stackTraceToString(t: Throwable): String {

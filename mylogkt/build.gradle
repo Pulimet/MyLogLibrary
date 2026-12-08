@@ -6,7 +6,7 @@ ext {
     artifactId = 'mylogkt'
     libraryName = 'MyLogKt'
     libraryDescription = 'Simple Android logger (Kotlin)'
-    libraryVersion = '2.0.0'
+    libraryVersion = '2.1.0'
 }
 
 android {

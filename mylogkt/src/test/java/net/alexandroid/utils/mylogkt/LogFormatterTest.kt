@@ -112,4 +112,36 @@ class LogFormatterTest {
         assertTrue(out.startsWith("=> boom\n Throwable: java.lang.IllegalStateException: x"))
         assertTrue(out.contains("LogFormatterTest"))
     }
+
+    @Test
+    fun chunk_keepsShortTextWhole() {
+        assertEquals(listOf("short"), LogFormatter.chunk("short", 10))
+        assertEquals(listOf(""), LogFormatter.chunk("", 10))
+    }
+
+    @Test
+    fun chunk_splitsOnLineBoundariesAndLosesNothing() {
+        val text = "aaaa\nbbbb\ncccc"
+        val chunks = LogFormatter.chunk(text, 6)
+        assertEquals(listOf("aaaa\n", "bbbb\n", "cccc"), chunks)
+        assertEquals(text, chunks.joinToString(""))
+    }
+
+    @Test
+    fun chunk_hardSplitsLinesLongerThanTheLimit() {
+        val text = "x".repeat(25)
+        val chunks = LogFormatter.chunk(text, 10)
+        assertEquals(listOf(10, 10, 5), chunks.map { it.length })
+        assertEquals(text, chunks.joinToString(""))
+    }
+
+    @Test
+    fun findCaller_usesRealLibraryClassNames() {
+        val stack = arrayOf(
+            frame(MyLogKt::class.java.name),
+            frame(MyLogKt::class.java.name + "Kt"),
+            frame("com.app.Caller", "go")
+        )
+        assertEquals("com.app.Caller", LogFormatter.findCaller(stack)?.className)
+    }
 }
