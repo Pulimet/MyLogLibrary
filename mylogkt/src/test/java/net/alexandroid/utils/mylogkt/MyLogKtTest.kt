@@ -163,4 +163,36 @@ class MyLogKtTest {
         threads.forEach { it.join() }
         assertEquals(before + 8 * 200, MyLogKt.config.classNameLength)
     }
+
+    @Test
+    fun aliasLazyVariantsMapToLevelsAndAreSkippedWhenDisabled() {
+        verbose { "m" }; debug { "m" }; info { "m" }; warn { "m" }
+        assertEquals(listOf(Log.VERBOSE, Log.DEBUG, Log.INFO, Log.WARN), entries.map { it.level })
+
+        entries.clear()
+        MyLogKt.isLogsShown = false
+        var evaluated = false
+        verbose { evaluated = true; "m" }; debug { evaluated = true; "m" }
+        info { evaluated = true; "m" }; warn { evaluated = true; "m" }
+        assertFalse(evaluated)
+        assertTrue(entries.isEmpty())
+    }
+
+    @Test
+    fun onlyWhenDebuggableKeepsLogsOffUntilAppIsKnownDebuggable() {
+        MyLogKt.onlyWhenDebuggable = true
+        assertFalse(MyLogKt.isEnabled)
+        logD("hidden")
+        var evaluated = false
+        logD { evaluated = true; "hidden" }
+        assertFalse(evaluated)
+        assertTrue(entries.isEmpty())
+    }
+
+    @Test
+    fun enabledWhenLogsShownAndNotRestricted() {
+        assertTrue(MyLogKt.isEnabled)
+        MyLogKt.isLogsShown = false
+        assertFalse(MyLogKt.isEnabled)
+    }
 }

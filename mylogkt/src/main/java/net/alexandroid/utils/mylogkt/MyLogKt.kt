@@ -1,5 +1,7 @@
 package net.alexandroid.utils.mylogkt
 
+import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.util.Log
 import net.alexandroid.utils.mylogkt.MyLogKt.logIt
 
@@ -8,8 +10,32 @@ object MyLogKt {
     var config = LogConfig()
         private set
 
+    /**
+     * Output sink. Anything set here receives every formatted message, so only assign
+     * trusted code and never forward logs to untrusted destinations.
+     */
     @Volatile
-    var printer = LogPrinter { level, tag, message -> Log.println(level, tag, message) }
+    var printer = LogPrinter { level, tag, message ->
+        // Long messages (for example stack traces) would be cut by Logcat, so print them in pieces
+        LogFormatter.chunk(message).forEach { Log.println(level, tag, it) }
+    }
+
+    @Volatile
+    private var isDebuggable = false
+
+    /**
+     * Optional. Lets [LogConfig.onlyWhenDebuggable] know whether the app is debuggable.
+     * Without it, `onlyWhenDebuggable = true` keeps logs disabled.
+     */
+    fun init(context: Context) {
+        isDebuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+    }
+
+    /** True when a log call would currently print. Used by the lazy overloads. */
+    val isEnabled: Boolean
+        get() = isEnabled(config)
+
+    private fun isEnabled(cfg: LogConfig) = cfg.isLogsShown && (!cfg.onlyWhenDebuggable || isDebuggable)
 
     @Volatile
     internal var clock: () -> Long = System::currentTimeMillis
@@ -32,6 +58,9 @@ object MyLogKt {
     var isLogsShown: Boolean
         get() = config.isLogsShown
         set(value) = configure { copy(isLogsShown = value) }
+    var onlyWhenDebuggable: Boolean
+        get() = config.onlyWhenDebuggable
+        set(value) = configure { copy(onlyWhenDebuggable = value) }
     var isThreadNameVisible: Boolean
         get() = config.isThreadNameVisible
         set(value) = configure { copy(isThreadNameVisible = value) }
@@ -74,7 +103,7 @@ object MyLogKt {
 
     internal fun logIt(level: Int, msg: String, t: Throwable?, customTag: String?) {
         val cfg = config
-        if (!cfg.isLogsShown) return
+        if (!isEnabled(cfg)) return
 
         val tag = LogFormatter.resolveTag(cfg, customTag)
         val text = try {
@@ -132,26 +161,34 @@ fun warn(msg: String = "", customTag: String? = null, t: Throwable? = null) =
     logIt(Log.WARN, msg, t, customTag)
 
 // Lazy variants: the message lambda is only invoked when logging is enabled
+inline fun verbose(customTag: String? = null, t: Throwable? = null, msg: () -> String) = logV(customTag, t, msg)
+
+inline fun debug(customTag: String? = null, t: Throwable? = null, msg: () -> String) = logD(customTag, t, msg)
+
+inline fun info(customTag: String? = null, t: Throwable? = null, msg: () -> String) = logI(customTag, t, msg)
+
+inline fun warn(customTag: String? = null, t: Throwable? = null, msg: () -> String) = logW(customTag, t, msg)
+
 inline fun logV(customTag: String? = null, t: Throwable? = null, msg: () -> String) {
-    if (MyLogKt.isLogsShown) logV(msg(), customTag, t)
+    if (MyLogKt.isEnabled) logV(msg(), customTag, t)
 }
 
 inline fun logD(customTag: String? = null, t: Throwable? = null, msg: () -> String) {
-    if (MyLogKt.isLogsShown) logD(msg(), customTag, t)
+    if (MyLogKt.isEnabled) logD(msg(), customTag, t)
 }
 
 inline fun logI(customTag: String? = null, t: Throwable? = null, msg: () -> String) {
-    if (MyLogKt.isLogsShown) logI(msg(), customTag, t)
+    if (MyLogKt.isEnabled) logI(msg(), customTag, t)
 }
 
 inline fun logW(customTag: String? = null, t: Throwable? = null, msg: () -> String) {
-    if (MyLogKt.isLogsShown) logW(msg(), customTag, t)
+    if (MyLogKt.isEnabled) logW(msg(), customTag, t)
 }
 
 inline fun logE(customTag: String? = null, t: Throwable? = null, msg: () -> String) {
-    if (MyLogKt.isLogsShown) logE(msg(), customTag, t)
+    if (MyLogKt.isEnabled) logE(msg(), customTag, t)
 }
 
 inline fun logA(customTag: String? = null, t: Throwable? = null, msg: () -> String) {
-    if (MyLogKt.isLogsShown) logA(msg(), customTag, t)
+    if (MyLogKt.isEnabled) logA(msg(), customTag, t)
 }

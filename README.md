@@ -21,7 +21,8 @@ Time, thread, class and method, aligned in neat columns, right in Logcat.
 - **Zero boilerplate.** `logD("hello")` prints `MainActivity # onCreate() => hello`. No tag constants.
 - **Readable columns.** Class, method and thread names are padded and truncated (with `…`) so lines align.
 - **Safe by default.** Logs are off until you turn them on, so a release build never leaks data by accident.
-- **Cheap when disabled.** Lazy `logD { ... }` overloads skip building the message entirely.
+- **Cheap when disabled.** Lazy `logD { ... }` (and `debug { ... }`) overloads skip building the message entirely.
+- **Release safe.** Optional `onlyWhenDebuggable` mode and R8-friendly rules.
 - **Testable.** Immutable config, atomic updates, and a replaceable output sink.
 - **Small.** Pure Kotlin, no dependencies besides the Android SDK. minSdk 21.
 
@@ -45,7 +46,7 @@ In your app module:
 
 ```kotlin
 dependencies {
-    implementation("com.github.Pulimet.MyLogLibrary:mylogkt:2.0.0")
+    implementation("com.github.Pulimet.MyLogLibrary:mylogkt:2.1.0")
 }
 ```
 
@@ -90,8 +91,10 @@ logA("assert")
 // Readable aliases
 verbose("..."); debug("..."); info("..."); warn("...")
 
-// Lazy message: the lambda runs only when logs are enabled
+// Lazy message: the lambda runs only when logs are enabled.
+// Prefer it over string templates: logD("x $obj") builds the string even when logs are off.
 logD { "Expensive " + computeSomething() }
+debug { "Same for the readable aliases" }
 
 // Custom tag
 logD("Custom tag example", "CustomTag")
@@ -138,6 +141,7 @@ MyLogKt.configure {
 | Setting | Default | Description |
 |---|---|---|
 | `isLogsShown` | `false` | Master switch |
+| `onlyWhenDebuggable` | `false` | Print only if the app is debuggable (call `MyLogKt.init(context)` first, otherwise logs stay off) |
 | `tag` | `"MyLog"` | Logcat tag |
 | `customTagMode` | `APPEND` | How a custom tag combines with `tag` |
 | `isTimeVisible` | `true` | Prefix with time |
@@ -180,7 +184,7 @@ MyLogKt.isThreadNameVisible = true
 
 ### Redirecting output
 
-Logs go to Logcat by default. Replace the sink to capture or forward them (for example in tests):
+Logs go to Logcat by default. Replace the sink to capture or forward them (for example in tests). Every message passes through it, so only assign trusted code:
 
 ```kotlin
 MyLogKt.printer = LogPrinter { level, tag, message ->
@@ -188,9 +192,23 @@ MyLogKt.printer = LogPrinter { level, tag, message ->
 }
 ```
 
+Each property setter copies the whole config. For several changes prefer one `configure { }` call.
+
+### Performance notes
+
+Caller class and method names come from a stack trace captured on every enabled call. If you do not need them, hide both and the capture is skipped:
+
+```kotlin
+MyLogKt.configure { copy(isClassNameVisible = false, isMethodNameVisible = false) }
+```
+
+The default printer splits messages longer than about 4000 characters (for example long stack traces) into several Logcat lines, preferring line boundaries, so nothing is cut off.
+
 ## Release builds
 
-Logs are disabled by default, so nothing prints unless you enable them. To also remove the calls from your release bytecode, add ProGuard/R8 rules to your app:
+Logs are disabled by default, so nothing prints unless you enable them. For extra safety, call `MyLogKt.init(this)` and set `MyLogKt.onlyWhenDebuggable = true`: logs then print only in debuggable builds, even if `isLogsShown` is `true`.
+
+The library ships consumer R8 rules that keep the `MyLogKt` class names, which caller detection relies on. To also remove the calls from your release bytecode, add ProGuard/R8 rules to your app:
 
 ```proguard
 # Remove every MyLog call
@@ -256,11 +274,11 @@ Requires JDK 21 and the Android SDK (compileSdk 36). Continuous integration runs
 
 ## Java version (deprecated)
 
-The original Java logger is kept for existing users. New projects should use the Kotlin version above.
+The original Java logger is kept for existing users and receives no new features. It is planned for removal in the next major release. New projects should use the Kotlin version above.
 
 ```groovy
 dependencies {
-    implementation 'com.github.Pulimet.MyLogLibrary:mylog:2.0.0'
+    implementation 'com.github.Pulimet.MyLogLibrary:mylog:2.1.0'
 }
 ```
 
@@ -289,6 +307,7 @@ MyLog.setThreadIdVisibility(true);
 
 | Version | Notes |
 |---|---|
+| 2.1.0 | Consumer R8 rules keep the class names used for caller detection (fixes wrong class and method names in obfuscated apps). Lazy `verbose {}`, `debug {}`, `info {}`, `warn {}` overloads. `onlyWhenDebuggable` and `MyLogKt.init(context)`. `MyLogKt.isEnabled`. Default printer splits long messages so Logcat does not truncate them. Cheaper time formatting. CI also builds the minified release sample. Java artifact `mylog` 1.6.1 (version bump only) |
 | 2.0.0 | Distributed through JitPack (jCenter is closed), new coordinates `com.github.Pulimet.MyLogLibrary:mylogkt`; the deprecated Java artifact `mylog` ships under the same tag. Immutable `LogConfig` with atomic `MyLogKt.configure {}`. `customTagMode`, `truncationMarker`, lazy `logX {}` overloads, replaceable `printer`. **Breaking:** logs are off by default, the `error` alias is removed. Fixed a crash on short stack traces, exact caller class matching, thread safe settings, cached time formatter. Built with AGP 9 and Kotlin 2.5 |
 | 1.13 (Kotlin) | Added `debug`, `info`, `warn`, `error`, `verbose` functions |
 | 1.12 (Kotlin) | More configuration options |

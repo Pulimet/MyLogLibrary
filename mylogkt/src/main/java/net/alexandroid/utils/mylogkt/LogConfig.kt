@@ -16,6 +16,8 @@ data class LogConfig(
     val packageName: String = "",
     // Logs are off by default so release builds never leak data unless explicitly enabled
     val isLogsShown: Boolean = false,
+    // When true, logs are printed only if the app is debuggable (requires MyLogKt.init(context))
+    val onlyWhenDebuggable: Boolean = false,
     val isThreadNameVisible: Boolean = false,
     val isTimeVisible: Boolean = true,
     val isPackageNameVisible: Boolean = false,

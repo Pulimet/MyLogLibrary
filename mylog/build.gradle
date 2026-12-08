@@ -6,7 +6,7 @@ ext {
     artifactId = 'mylog'
     libraryName = 'MyLog'
     libraryDescription = 'Simple Android logger (Java, deprecated, use mylogkt)'
-    libraryVersion = '1.6.0'
+    libraryVersion = '1.6.1'
 }
 
 android {
