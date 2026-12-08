@@ -26,15 +26,25 @@ Time, thread, class and method, aligned in neat columns, right in Logcat.
 
 ## Quick start
 
-**1. Add the dependency** (Maven Central, in your app module):
+**1. Add the dependency** via [JitPack](https://jitpack.io/#Pulimet/MyLogLibrary).
+
+In `settings.gradle(.kts)`:
 
 ```kotlin
-repositories {
-    mavenCentral()
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://jitpack.io")
+    }
 }
+```
 
+In your app module:
+
+```kotlin
 dependencies {
-    implementation("net.alexandroid.utils:mylogkt:2.0.0")
+    implementation("com.github.Pulimet.MyLogLibrary:mylogkt:2.0.0")
 }
 ```
 
@@ -234,7 +244,7 @@ The `app` module demonstrates every option, in both Kotlin and Java. Open the pr
 
 ## Development
 
-Requires JDK 21 and the Android SDK (compileSdk 36).
+Requires JDK 21 and the Android SDK (compileSdk 36). Continuous integration runs tests, lint and the sample build on every push.
 
 ```sh
 ./gradlew testDebugUnitTest                  # unit tests (JVM)
@@ -249,7 +259,7 @@ The original Java logger is kept for existing users. New projects should use the
 
 ```groovy
 dependencies {
-    implementation 'net.alexandroid.utils:mylog:1.6.0'
+    implementation 'com.github.Pulimet.MyLogLibrary:mylog:2.0.0'
 }
 ```
 
@@ -278,7 +288,7 @@ MyLog.setThreadIdVisibility(true);
 
 | Version | Notes |
 |---|---|
-| 2.0.0 (Kotlin) / 1.6.0 (Java) | Published to Maven Central (jCenter is closed). Immutable `LogConfig` with atomic `MyLogKt.configure {}`. `customTagMode`, `truncationMarker`, lazy `logX {}` overloads, replaceable `printer`. **Breaking:** logs are off by default, the `error` alias is removed. Fixed a crash on short stack traces, exact caller class matching, thread safe settings, cached time formatter. Built with AGP 9 and Kotlin 2.5 |
+| 2.0.0 | Distributed through JitPack (jCenter is closed), new coordinates `com.github.Pulimet.MyLogLibrary:mylogkt`; the deprecated Java artifact `mylog` ships under the same tag. Immutable `LogConfig` with atomic `MyLogKt.configure {}`. `customTagMode`, `truncationMarker`, lazy `logX {}` overloads, replaceable `printer`. **Breaking:** logs are off by default, the `error` alias is removed. Fixed a crash on short stack traces, exact caller class matching, thread safe settings, cached time formatter. Built with AGP 9 and Kotlin 2.5 |
 | 1.13 (Kotlin) | Added `debug`, `info`, `warn`, `error`, `verbose` functions |
 | 1.12 (Kotlin) | More configuration options |
 | 1.11 (Kotlin) | Refactoring, class and method name wrapping |

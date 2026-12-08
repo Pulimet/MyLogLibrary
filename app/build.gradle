@@ -17,6 +17,10 @@ android {
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
+    lint {
+        sarifReport false
+    }
+
     buildFeatures {
         buildConfig true
         viewBinding true
