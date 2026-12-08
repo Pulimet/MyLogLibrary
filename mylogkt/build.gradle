@@ -1,61 +1,48 @@
-apply plugin: 'com.android.library'
-apply plugin: 'kotlin-android'
+plugins {
+    alias(libs.plugins.android.library)
+}
 
 ext {
-    bintrayRepo = 'utils'
-    bintrayName = 'mylogkt'
-
-    publishedGroupId = 'net.alexandroid.utils'
+    artifactId = 'mylogkt'
     libraryName = 'MyLogKt'
-    artifact = 'mylogkt'
-
-    libraryDescription = 'Android Logger'
-
-    siteUrl = 'https://github.com/Pulimet/MyLogLibrary'
-    gitUrl = 'https://github.com/Pulimet/MyLogLibrary.git'
-
-    libraryVersion = '1.13'
-
-    developerId = 'pulimet'
-    developerName = 'Alexey Korolev'
-    developerEmail = 'korolev2009@gmail.com'
-
-    licenseName = 'The Apache Software License, Version 2.0'
-    licenseUrl = 'http://www.apache.org/licenses/LICENSE-2.0.txt'
-    allLicenses = ["Apache-2.0"]
+    libraryDescription = 'Simple Android logger (Kotlin)'
+    libraryVersion = '2.0.0'
 }
-android {
-    compileSdkVersion 29
-    buildToolsVersion "29.0.3"
 
+android {
+    namespace 'net.alexandroid.utils.mylogkt'
+    compileSdk 36
 
     defaultConfig {
-        minSdkVersion 14
-        targetSdkVersion 29
-        versionCode 1
-        versionName "1.0"
-
+        minSdk 21
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         consumerProguardFiles 'consumer-rules.pro'
     }
 
     buildTypes {
+        debug {
+            enableUnitTestCoverage true
+        }
         release {
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+
+    publishing {
+        singleVariant('release') {
+            withSourcesJar()
+        }
+    }
 }
 
 dependencies {
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
-    testImplementation 'junit:junit:4.13.2'
+    testImplementation libs.junit
+    androidTestImplementation libs.androidx.test.ext.junit
+    androidTestImplementation libs.androidx.test.runner
 }
 
-// Avoid Kotlin docs error
-tasks.withType(Javadoc) {
-    enabled = false
-}
-
-apply from: '../installv1.gradle'
-apply from: '../bintrayv1.gradle'
+apply from: '../gradle/publish.gradle'

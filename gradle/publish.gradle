@@ -1,0 +1,75 @@
+// Shared Maven publishing setup. Applied by library modules after they define the `ext` properties below:
+// artifactId, libraryName, libraryDescription, libraryVersion
+apply plugin: 'maven-publish'
+apply plugin: 'signing'
+
+group = 'net.alexandroid.utils'
+version = project.ext.libraryVersion
+
+def pubArtifactId = project.ext.artifactId
+def pubName = project.ext.libraryName
+def pubDescription = project.ext.libraryDescription
+
+def centralUser = providers.environmentVariable('CENTRAL_USERNAME').orElse(providers.gradleProperty('centralUsername'))
+def centralPassword = providers.environmentVariable('CENTRAL_PASSWORD').orElse(providers.gradleProperty('centralPassword'))
+def signingKey = providers.environmentVariable('SIGNING_KEY').orElse(providers.gradleProperty('signingKey'))
+def signingPassword = providers.environmentVariable('SIGNING_PASSWORD').orElse(providers.gradleProperty('signingPassword'))
+
+// Maven Central requires a javadoc jar, Dokka output can be attached here later
+tasks.register('javadocJar', Jar) {
+    archiveClassifier = 'javadoc'
+}
+
+afterEvaluate {
+    publishing {
+        publications {
+            release(MavenPublication) {
+                from components.release
+                artifactId = pubArtifactId
+                artifact(tasks.named('javadocJar'))
+
+                pom {
+                    name = pubName
+                    description = pubDescription
+                    url = 'https://github.com/Pulimet/MyLogLibrary'
+                    licenses {
+                        license {
+                            name = 'The Apache License, Version 2.0'
+                            url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                        }
+                    }
+                    developers {
+                        developer {
+                            id = 'pulimet'
+                            name = 'Alexey Korolev'
+                        }
+                    }
+                    scm {
+                        connection = 'scm:git:https://github.com/Pulimet/MyLogLibrary.git'
+                        developerConnection = 'scm:git:ssh://git@github.com/Pulimet/MyLogLibrary.git'
+                        url = 'https://github.com/Pulimet/MyLogLibrary'
+                    }
+                }
+            }
+        }
+        repositories {
+            if (centralUser.isPresent() && centralPassword.isPresent()) {
+                maven {
+                    name = 'central'
+                    url = uri('https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/')
+                    credentials {
+                        username = centralUser.get()
+                        password = centralPassword.get()
+                    }
+                }
+            }
+        }
+    }
+
+    if (signingKey.isPresent()) {
+        signing {
+            useInMemoryPgpKeys(signingKey.get(), signingPassword.getOrNull())
+            sign publishing.publications.release
+        }
+    }
+}

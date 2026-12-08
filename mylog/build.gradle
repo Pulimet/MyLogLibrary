@@ -1,52 +1,44 @@
-apply plugin: 'com.android.library'
+plugins {
+    alias(libs.plugins.android.library)
+}
 
 ext {
-    bintrayRepo = 'utils'
-    bintrayName = 'mylog'
-
-    publishedGroupId = 'net.alexandroid.utils'
+    artifactId = 'mylog'
     libraryName = 'MyLog'
-    artifact = 'mylog'
-
-    libraryDescription = 'Android Logger'
-
-    siteUrl = 'https://github.com/Pulimet/MyLogLibrary'
-    gitUrl = 'https://github.com/Pulimet/MyLogLibrary.git'
-
-    libraryVersion = '1.5'
-
-    developerId = 'pulimet'
-    developerName = 'Alexey Korolev'
-    developerEmail = 'korolev2009@gmail.com'
-
-    licenseName = 'The Apache Software License, Version 2.0'
-    licenseUrl = 'http://www.apache.org/licenses/LICENSE-2.0.txt'
-    allLicenses = ["Apache-2.0"]
+    libraryDescription = 'Simple Android logger (Java, deprecated, use mylogkt)'
+    libraryVersion = '1.6.0'
 }
 
 android {
-    compileSdkVersion 29
+    namespace 'net.alexandroid.utils.mylog'
+    compileSdk 36
 
     defaultConfig {
-        minSdkVersion 14
-        targetSdkVersion 29
-        versionCode 1
-        versionName "1.0"
+        minSdk 21
     }
 
     buildTypes {
+        debug {
+            enableUnitTestCoverage true
+        }
         release {
-            postprocessing {
-                removeUnusedCode false
-                removeUnusedResources false
-                obfuscate false
-                optimizeCode false
-                proguardFile 'proguard-rules.pro'
-            }
+            minifyEnabled false
         }
     }
 
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+
+    publishing {
+        singleVariant('release') {
+            withSourcesJar()
+        }
+    }
 }
 
-apply from: '../installv1.gradle'
-apply from: '../bintrayv1.gradle'
+dependencies {
+    testImplementation libs.junit
+}
+
+apply from: '../gradle/publish.gradle'

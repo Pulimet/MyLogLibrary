@@ -4,20 +4,28 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
-import kotlinx.android.synthetic.main.activity_kotlin.*
 import net.alexandroid.utils.mylogkt.*
 import net.alexandroid.utils.mylogsmaple.BuildConfig
-import net.alexandroid.utils.mylogsmaple.R
+import net.alexandroid.utils.mylogsmaple.databinding.ActivityKotlinBinding
 import kotlin.concurrent.thread
 
 class KotlinActivity : AppCompatActivity() {
 
+    private lateinit var binding: ActivityKotlinBinding
+    private val handler = Handler(Looper.getMainLooper())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_kotlin)
-        setSupportActionBar(toolbar)
+        binding = ActivityKotlinBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        setSupportActionBar(binding.toolbar)
 
-        fab.setOnClickListener { log() }
+        binding.fab.setOnClickListener { log() }
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     private fun log() {
@@ -30,6 +38,12 @@ class KotlinActivity : AppCompatActivity() {
         changeTag()
         aFunctionWithVeryLongName()
         space()
+        lazyMessage()
+    }
+
+    private fun lazyMessage() {
+        logD { "Lazy message, built only when logs are enabled" }
+        logD("===============================================================")
     }
 
     private fun space() {
@@ -71,7 +85,7 @@ class KotlinActivity : AppCompatActivity() {
         MyLogKt.isThreadNameVisible = true
         logW("Show thread name enabled")
         thread { logD("Other thread") }
-        Handler(Looper.getMainLooper()).postDelayed({
+        handler.postDelayed({
             logD("===============================================================")
             MyLogKt.isThreadNameVisible = false
         }, 500)

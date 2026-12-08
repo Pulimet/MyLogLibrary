@@ -8,15 +8,15 @@ https://bit.ly/2Noc2SO
 
 # Installation
 
-- Add the dependency from jCenter to your app's (not project) build.gradle file:
+- Add the dependency from Maven Central to your app's (not project) build.gradle file:
 
 ```sh
 repositories {
-    jcenter()
+    mavenCentral()
 }
 
 dependencies {
-    implementation 'net.alexandroid.utils:mylogkt:1.13'
+    implementation 'net.alexandroid.utils:mylogkt:2.0.0'
 }
 ```
 
@@ -100,7 +100,7 @@ public class MyApplication extends Application {
 ```
 
 # Release notes
-- Next (kotlin version) - Logs are disabled by default (`MyLogKt.isLogsShown = false`), removed the `error` alias because it shadowed `kotlin.error()` (use `logE`), lazy `logX { }` variants, fixed crash on short stack traces, exact caller class matching, thread safe settings, cached time formatter
+- 2.0.0 (kotlin version) / 1.6.0 (java version) - Published to Maven Central (jCenter is closed), immutable `LogConfig` with atomic `MyLogKt.configure { copy(...) }`, `customTagMode` (APPEND/REPLACE), `truncationMarker`, minSdk 21, built with AGP 9 / Kotlin 2.5. Logs are disabled by default (`MyLogKt.isLogsShown = false`), removed the `error` alias because it shadowed `kotlin.error()` (use `logE`), lazy `logX { }` variants, fixed crash on short stack traces, exact caller class matching, thread safe settings, cached time formatter
 - 1.13(kotlin version) - Added "debug, info, warn, error, verbose" functions
 - 1.12(kotlin version) - Allow more configurations
 - 1.11(kotlin version) - Refactoring, classes/methods wrapping
@@ -173,15 +173,15 @@ limitations under the License.
 
 # Deprecated - Java version => Installation
 
-- Add the dependency from jCenter to your app's (not project) build.gradle file:
+- Add the dependency from Maven Central to your app's (not project) build.gradle file:
 
 ```sh
 repositories {
-    jcenter()
+    mavenCentral()
 }
 
 dependencies {
-    implementation 'net.alexandroid.utils:mylog:1.5'
+    implementation 'net.alexandroid.utils:mylog:1.6.0'
 }
 ```
 

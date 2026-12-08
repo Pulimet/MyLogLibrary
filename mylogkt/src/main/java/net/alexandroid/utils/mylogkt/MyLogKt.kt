@@ -2,146 +2,90 @@ package net.alexandroid.utils.mylogkt
 
 import android.util.Log
 import net.alexandroid.utils.mylogkt.MyLogKt.logIt
-import java.io.PrintWriter
-import java.io.StringWriter
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 object MyLogKt {
-    private const val OBJECT_CLASS = "net.alexandroid.utils.mylogkt.MyLogKt"
-    private const val FILE_CLASS = "net.alexandroid.utils.mylogkt.MyLogKtKt"
+    @Volatile
+    var config = LogConfig()
+        private set
 
-    @Volatile var tag: String = "MyLog"
+    @Volatile
+    var printer = LogPrinter { level, tag, message -> Log.println(level, tag, message) }
 
-    @Volatile var packageName = ""
+    @Volatile
+    internal var clock: () -> Long = System::currentTimeMillis
 
-    // Logs are off by default so release builds never leak data unless explicitly enabled
-    @Volatile var isLogsShown = false
-    @Volatile var isThreadNameVisible = false
-    @Volatile var isTimeVisible = true
-    @Volatile var isPackageNameVisible = false
-    @Volatile var isClassNameVisible = true
-    @Volatile var isMethodNameVisible = true
-    @Volatile var isSpacingEnabled = true
-    @Volatile var isLengthShouldWrap = true
+    /** Atomically replaces the settings, e.g. `MyLogKt.configure { copy(isLogsShown = true) }`. */
+    @Synchronized
+    fun configure(transform: LogConfig.() -> LogConfig) {
+        config = config.transform()
+    }
 
-    @Volatile var classNameLength = 15
-    @Volatile var packageAndClassNameLength = 35
-    @Volatile var methodNameLength = 15
-    @Volatile var threadNameLength = 6
-    @Volatile var timeFormat = "HH:mm:ss.SSS"
-
-    private class CachedFormat(val pattern: String, val format: SimpleDateFormat)
-
-    private val timeFormatter = ThreadLocal<CachedFormat?>()
+    var tag: String
+        get() = config.tag
+        set(value) = configure { copy(tag = value) }
+    var customTagMode: CustomTagMode
+        get() = config.customTagMode
+        set(value) = configure { copy(customTagMode = value) }
+    var packageName: String
+        get() = config.packageName
+        set(value) = configure { copy(packageName = value) }
+    var isLogsShown: Boolean
+        get() = config.isLogsShown
+        set(value) = configure { copy(isLogsShown = value) }
+    var isThreadNameVisible: Boolean
+        get() = config.isThreadNameVisible
+        set(value) = configure { copy(isThreadNameVisible = value) }
+    var isTimeVisible: Boolean
+        get() = config.isTimeVisible
+        set(value) = configure { copy(isTimeVisible = value) }
+    var isPackageNameVisible: Boolean
+        get() = config.isPackageNameVisible
+        set(value) = configure { copy(isPackageNameVisible = value) }
+    var isClassNameVisible: Boolean
+        get() = config.isClassNameVisible
+        set(value) = configure { copy(isClassNameVisible = value) }
+    var isMethodNameVisible: Boolean
+        get() = config.isMethodNameVisible
+        set(value) = configure { copy(isMethodNameVisible = value) }
+    var isSpacingEnabled: Boolean
+        get() = config.isSpacingEnabled
+        set(value) = configure { copy(isSpacingEnabled = value) }
+    var isLengthShouldWrap: Boolean
+        get() = config.isLengthShouldWrap
+        set(value) = configure { copy(isLengthShouldWrap = value) }
+    var truncationMarker: String
+        get() = config.truncationMarker
+        set(value) = configure { copy(truncationMarker = value) }
+    var classNameLength: Int
+        get() = config.classNameLength
+        set(value) = configure { copy(classNameLength = value) }
+    var packageAndClassNameLength: Int
+        get() = config.packageAndClassNameLength
+        set(value) = configure { copy(packageAndClassNameLength = value) }
+    var methodNameLength: Int
+        get() = config.methodNameLength
+        set(value) = configure { copy(methodNameLength = value) }
+    var threadNameLength: Int
+        get() = config.threadNameLength
+        set(value) = configure { copy(threadNameLength = value) }
+    var timeFormat: String
+        get() = config.timeFormat
+        set(value) = configure { copy(timeFormat = value) }
 
     internal fun logIt(level: Int, msg: String, t: Throwable?, customTag: String?) {
-        if (!isLogsShown) return
+        val cfg = config
+        if (!cfg.isLogsShown) return
 
-        val fullTag = if (customTag == null) tag else "$tag>$customTag"
+        val tag = LogFormatter.resolveTag(cfg, customTag)
         val text = try {
-            val needsCaller = isClassNameVisible || isMethodNameVisible
-            val caller = if (needsCaller) findCaller(Throwable().stackTrace) else null
-            buildMessage(caller, msg, t, System.currentTimeMillis(), Thread.currentThread().name)
+            val needsCaller = cfg.isClassNameVisible || cfg.isMethodNameVisible
+            val caller = if (needsCaller) LogFormatter.findCaller(Throwable().stackTrace) else null
+            LogFormatter.format(cfg, caller, msg, t, clock(), Thread.currentThread().name)
         } catch (e: Exception) {
             msg
         }
 
-        Log.println(level, fullTag, text)
-    }
-
-    internal fun findCaller(stackTrace: Array<StackTraceElement>?): StackTraceElement? {
-        if (stackTrace == null) return null
-        return stackTrace.firstOrNull { it.className != OBJECT_CLASS && it.className != FILE_CLASS }
-    }
-
-    internal fun buildMessage(
-        element: StackTraceElement?,
-        msg: String,
-        t: Throwable?,
-        nowMillis: Long,
-        threadName: String
-    ): String {
-        val result = StringBuilder()
-
-        if (isTimeVisible) result.append(getTime(nowMillis)).append(" - ")
-        if (isThreadNameVisible) result.append("T:").append(formatThreadName(threadName)).append(" | ")
-        if (element != null) {
-            if (isClassNameVisible) addClassName(element, result)
-            if (isMethodNameVisible) addMethodName(element, result)
-        }
-
-        addMessage(msg, result)
-        addExceptionIfNotNull(t, result)
-        return result.toString()
-    }
-
-    private fun formatThreadName(name: String): String {
-        val result = StringBuilder(name)
-        addSpaces(result, threadNameLength - name.length)
-        return result.toString()
-    }
-
-    private fun addClassName(element: StackTraceElement, result: StringBuilder) {
-        val fullClassName = element.className
-        val maxLength = if (isPackageNameVisible) packageAndClassNameLength else classNameLength
-
-        var classNameFormatted = if (isPackageNameVisible) {
-            fullClassName.replace(packageName, "")
-        } else {
-            fullClassName.substring(fullClassName.lastIndexOf('.') + 1)
-        }
-
-        if (isLengthShouldWrap) classNameFormatted = wrapString(classNameFormatted, maxLength)
-        result.append(classNameFormatted)
-
-        addSpaces(result, maxLength - classNameFormatted.length)
-        result.append(" # ")
-    }
-
-    private fun addMethodName(element: StackTraceElement, result: StringBuilder) {
-        var methodName = element.methodName
-        if (isLengthShouldWrap) methodName = wrapString(methodName, methodNameLength)
-        result.append(methodName).append("()")
-        addSpaces(result, methodNameLength - methodName.length)
-    }
-
-    private fun addMessage(msg: String, result: StringBuilder) {
-        if (msg.isNotEmpty()) {
-            result.append("=> ")
-            result.append(msg)
-        }
-    }
-
-    private fun addExceptionIfNotNull(t: Throwable?, result: StringBuilder) {
-        if (t != null) {
-            result.append("\n Throwable: ")
-            val sw = StringWriter()
-            val pw = PrintWriter(sw)
-            t.printStackTrace(pw)
-            pw.flush()
-            result.append(sw.toString())
-        }
-    }
-
-    private fun wrapString(string: String, maxLength: Int): String {
-        return string.substring(0, string.length.coerceAtMost(maxLength))
-    }
-
-    private fun addSpaces(result: StringBuilder, spaces: Int) {
-        if (!isSpacingEnabled) return
-        for (i in 0 until spaces) result.append(' ')
-    }
-
-    private fun getTime(nowMillis: Long): String {
-        val pattern = timeFormat
-        var cached = timeFormatter.get()
-        if (cached == null || cached.pattern != pattern) {
-            cached = CachedFormat(pattern, SimpleDateFormat(pattern, Locale.getDefault()))
-            timeFormatter.set(cached)
-        }
-        return cached.format.format(Date(nowMillis))
+        printer.print(level, tag, text)
     }
 }
 
@@ -187,18 +131,27 @@ fun info(msg: String = "", customTag: String? = null, t: Throwable? = null) =
 fun warn(msg: String = "", customTag: String? = null, t: Throwable? = null) =
     logIt(Log.WARN, msg, t, customTag)
 
-// Lazy variants: the message is only built when logging is enabled
-fun logV(customTag: String? = null, t: Throwable? = null, msg: () -> String) =
-    if (MyLogKt.isLogsShown) logIt(Log.VERBOSE, msg(), t, customTag) else Unit
+// Lazy variants: the message lambda is only invoked when logging is enabled
+inline fun logV(customTag: String? = null, t: Throwable? = null, msg: () -> String) {
+    if (MyLogKt.isLogsShown) logV(msg(), customTag, t)
+}
 
-fun logD(customTag: String? = null, t: Throwable? = null, msg: () -> String) =
-    if (MyLogKt.isLogsShown) logIt(Log.DEBUG, msg(), t, customTag) else Unit
+inline fun logD(customTag: String? = null, t: Throwable? = null, msg: () -> String) {
+    if (MyLogKt.isLogsShown) logD(msg(), customTag, t)
+}
 
-fun logI(customTag: String? = null, t: Throwable? = null, msg: () -> String) =
-    if (MyLogKt.isLogsShown) logIt(Log.INFO, msg(), t, customTag) else Unit
+inline fun logI(customTag: String? = null, t: Throwable? = null, msg: () -> String) {
+    if (MyLogKt.isLogsShown) logI(msg(), customTag, t)
+}
 
-fun logW(customTag: String? = null, t: Throwable? = null, msg: () -> String) =
-    if (MyLogKt.isLogsShown) logIt(Log.WARN, msg(), t, customTag) else Unit
+inline fun logW(customTag: String? = null, t: Throwable? = null, msg: () -> String) {
+    if (MyLogKt.isLogsShown) logW(msg(), customTag, t)
+}
 
-fun logE(customTag: String? = null, t: Throwable? = null, msg: () -> String) =
-    if (MyLogKt.isLogsShown) logIt(Log.ERROR, msg(), t, customTag) else Unit
+inline fun logE(customTag: String? = null, t: Throwable? = null, msg: () -> String) {
+    if (MyLogKt.isLogsShown) logE(msg(), customTag, t)
+}
+
+inline fun logA(customTag: String? = null, t: Throwable? = null, msg: () -> String) {
+    if (MyLogKt.isLogsShown) logA(msg(), customTag, t)
+}

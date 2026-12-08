@@ -5,14 +5,14 @@ android {
     }
 
     defaultConfig {
-        buildConfigField "boolean", "isThreadNameVisible", properties.getProperty("logger.isThreadNameVisible", "false")
-        buildConfigField "boolean", "isTimeVisible", properties.getProperty("logger.isTimeVisible","false")
-        buildConfigField "boolean", "isPackageNameVisible", properties.getProperty("logger.isPackageNameVisible", "false")
-        buildConfigField "boolean", "isClassNameVisible", properties.getProperty("logger.isClassNameVisible", "true")
-        buildConfigField "boolean", "isMethodNameVisible", properties.getProperty("logger.isMethodNameVisible", "true")
-        buildConfigField "boolean", "isSpacingEnabled", properties.getProperty("logger.isSpacingEnabled", "false")
-        buildConfigField "boolean", "isLengthShouldWrap", properties.getProperty("logger.isLengthShouldWrap", "true")
-        buildConfigField "int", "classNameLength", properties.getProperty("logger.classNameLength", "15")
-        buildConfigField "int", "methodNameLength", properties.getProperty("logger.methodNameLength", "20")
+        buildConfigField "boolean", "isThreadNameVisible", Boolean.parseBoolean(properties.getProperty("logger.isThreadNameVisible", "false")).toString()
+        buildConfigField "boolean", "isTimeVisible", Boolean.parseBoolean(properties.getProperty("logger.isTimeVisible", "false")).toString()
+        buildConfigField "boolean", "isPackageNameVisible", Boolean.parseBoolean(properties.getProperty("logger.isPackageNameVisible", "false")).toString()
+        buildConfigField "boolean", "isClassNameVisible", Boolean.parseBoolean(properties.getProperty("logger.isClassNameVisible", "true")).toString()
+        buildConfigField "boolean", "isMethodNameVisible", Boolean.parseBoolean(properties.getProperty("logger.isMethodNameVisible", "true")).toString()
+        buildConfigField "boolean", "isSpacingEnabled", Boolean.parseBoolean(properties.getProperty("logger.isSpacingEnabled", "false")).toString()
+        buildConfigField "boolean", "isLengthShouldWrap", Boolean.parseBoolean(properties.getProperty("logger.isLengthShouldWrap", "true")).toString()
+        buildConfigField "int", "classNameLength", Integer.parseInt(properties.getProperty("logger.classNameLength", "15")).toString()
+        buildConfigField "int", "methodNameLength", Integer.parseInt(properties.getProperty("logger.methodNameLength", "20")).toString()
     }
 }

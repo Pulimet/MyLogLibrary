@@ -22,6 +22,18 @@ public class MyLog {
     private static volatile boolean sIsTimeVisible = true;
     private static volatile String sPackageName;
 
+    /** Output sink, replaced in unit tests. */
+    interface Printer {
+        void print(int level, String tag, String message);
+    }
+
+    static volatile Printer sPrinter = new Printer() {
+        @Override
+        public void print(int level, String tag, String message) {
+            Log.println(level, tag, message);
+        }
+    };
+
     private static final ThreadLocal<DateFormat> TIME_FORMAT = new ThreadLocal<DateFormat>() {
         @Override
         protected DateFormat initialValue() {
@@ -136,10 +148,10 @@ public class MyLog {
         } catch (Exception e) {
             text = msg;
         }
-        Log.println(level, fullTag, text);
+        sPrinter.print(level, fullTag, text);
     }
 
-    private static StackTraceElement findCaller(StackTraceElement[] stackTrace) {
+    static StackTraceElement findCaller(StackTraceElement[] stackTrace) {
         String libClass = MyLog.class.getName();
         for (StackTraceElement element : stackTrace) {
             if (!libClass.equals(element.getClassName())) return element;
@@ -147,7 +159,7 @@ public class MyLog {
         return null;
     }
 
-    private static String buildMessage(StackTraceElement element, String msg, Throwable t) {
+    static String buildMessage(StackTraceElement element, String msg, Throwable t) {
         StringBuilder result = new StringBuilder();
         if (sIsTimeVisible) {
             result.append(getTime()).append(" - ");

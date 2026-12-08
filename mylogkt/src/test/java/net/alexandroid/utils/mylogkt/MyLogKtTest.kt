@@ -1,77 +1,166 @@
 package net.alexandroid.utils.mylogkt
 
+import android.util.Log
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
 class MyLogKtTest {
+    private class Entry(val level: Int, val tag: String, val message: String)
 
-    private val lib = "net.alexandroid.utils.mylogkt.MyLogKt"
-    private val libFile = "net.alexandroid.utils.mylogkt.MyLogKtKt"
+    private val entries = mutableListOf<Entry>()
+    private val originalPrinter = MyLogKt.printer
+    private val originalClock = MyLogKt.clock
 
     @Before
-    fun resetConfig() {
-        MyLogKt.isTimeVisible = false
-        MyLogKt.isThreadNameVisible = false
-        MyLogKt.isPackageNameVisible = false
-        MyLogKt.isClassNameVisible = true
-        MyLogKt.isMethodNameVisible = true
-        MyLogKt.isSpacingEnabled = true
-        MyLogKt.isLengthShouldWrap = true
-        MyLogKt.classNameLength = 15
-        MyLogKt.methodNameLength = 15
-        MyLogKt.threadNameLength = 6
-        MyLogKt.packageName = ""
+    fun setUp() {
+        MyLogKt.configure {
+            LogConfig(isLogsShown = true, isTimeVisible = false, isSpacingEnabled = false)
+        }
+        MyLogKt.printer = LogPrinter { level, tag, message -> entries.add(Entry(level, tag, message)) }
+        MyLogKt.clock = { 0L }
     }
 
-    private fun frame(cls: String, method: String = "run") = StackTraceElement(cls, method, "F.kt", 1)
-
-    @Test
-    fun logsAreOffByDefault() {
-        assertEquals(false, MyLogKt.isLogsShown)
+    @After
+    fun tearDown() {
+        MyLogKt.configure { LogConfig() }
+        MyLogKt.printer = originalPrinter
+        MyLogKt.clock = originalClock
     }
 
     @Test
-    fun findCaller_handlesEmptyAndLibraryOnlyStacks() {
-        assertNull(MyLogKt.findCaller(null))
-        assertNull(MyLogKt.findCaller(emptyArray()))
-        assertNull(MyLogKt.findCaller(arrayOf(frame(lib), frame(libFile))))
+    fun defaultsKeepLogsDisabled() {
+        assertFalse(LogConfig().isLogsShown)
+        MyLogKt.configure { LogConfig() }
+        logD("hidden")
+        assertTrue(entries.isEmpty())
     }
 
     @Test
-    fun findCaller_skipsOnlyExactLibraryClasses() {
-        val stack = arrayOf(frame(lib), frame(libFile), frame("com.app.MyLogKtHelper", "go"))
-        assertEquals("com.app.MyLogKtHelper", MyLogKt.findCaller(stack)?.className)
+    fun allFunctionsMapToExpectedLevels() {
+        logV("m"); logD("m"); logI("m"); logW("m"); logE("m"); logA("m")
+        verbose("m"); debug("m"); info("m"); warn("m")
+        val expected = listOf(
+            Log.VERBOSE, Log.DEBUG, Log.INFO, Log.WARN, Log.ERROR, Log.ASSERT,
+            Log.VERBOSE, Log.DEBUG, Log.INFO, Log.WARN
+        )
+        assertEquals(expected, entries.map { it.level })
     }
 
     @Test
-    fun buildMessage_formatsClassMethodAndMessage() {
-        val out = MyLogKt.buildMessage(frame("com.app.Foo", "bar"), "hi", null, 0L, "main")
-        assertEquals("Foo             # bar()            => hi", out)
+    fun lazyVariantsMapToLevelsAndAreSkippedWhenDisabled() {
+        logV { "m" }; logD { "m" }; logI { "m" }; logW { "m" }; logE { "m" }; logA { "m" }
+        assertEquals(
+            listOf(Log.VERBOSE, Log.DEBUG, Log.INFO, Log.WARN, Log.ERROR, Log.ASSERT),
+            entries.map { it.level }
+        )
+
+        entries.clear()
+        MyLogKt.isLogsShown = false
+        var evaluated = false
+        logV { evaluated = true; "m" }; logD { evaluated = true; "m" }; logI { evaluated = true; "m" }
+        logW { evaluated = true; "m" }; logE { evaluated = true; "m" }; logA { evaluated = true; "m" }
+        assertFalse(evaluated)
+        assertTrue(entries.isEmpty())
     }
 
     @Test
-    fun buildMessage_wrapsLongNamesAndSkipsSpacingWhenDisabled() {
-        MyLogKt.isSpacingEnabled = false
-        MyLogKt.classNameLength = 3
-        MyLogKt.methodNameLength = 2
-        val out = MyLogKt.buildMessage(frame("com.app.Foobar", "bazqux"), "", null, 0L, "main")
-        assertEquals("Foo # ba()", out)
+    fun callerIsTheUserClassAndMethod() {
+        logD("hello")
+        val message = entries.single().message
+        assertTrue(message, message.startsWith("MyLogKtTest # callerIsTheUse"))
+        assertTrue(message, message.endsWith("=> hello"))
     }
 
     @Test
-    fun buildMessage_worksWithoutCallerAndAppendsThrowable() {
-        val out = MyLogKt.buildMessage(null, "boom", IllegalStateException("x"), 0L, "main")
-        assertTrue(out.startsWith("=> boom\n Throwable: java.lang.IllegalStateException: x"))
+    fun lazyVariantAlsoReportsTheUserClass() {
+        logD { "lazy" }
+        assertTrue(entries.single().message.startsWith("MyLogKtTest # "))
     }
 
     @Test
-    fun buildMessage_padsThreadName() {
-        MyLogKt.isThreadNameVisible = true
+    fun callerIsOmittedWhenClassAndMethodAreHidden() {
         MyLogKt.isClassNameVisible = false
         MyLogKt.isMethodNameVisible = false
-        assertEquals("T:ab     | => m", MyLogKt.buildMessage(null, "m", null, 0L, "ab"))
+        logD("only")
+        assertEquals("=> only", entries.single().message)
+    }
+
+    @Test
+    fun customTagIsAppendedOrReplacedPerMode() {
+        logD("a", "Custom")
+        MyLogKt.customTagMode = CustomTagMode.REPLACE
+        logD("b", "Custom")
+        logD("c")
+        assertEquals(listOf("MyLog>Custom", "Custom", "MyLog"), entries.map { it.tag })
+    }
+
+    @Test
+    fun throwableIsIncluded() {
+        logE("bad", t = RuntimeException("oops"))
+        assertTrue(entries.single().message.contains("Throwable: java.lang.RuntimeException: oops"))
+    }
+
+    @Test
+    fun timeComesFromTheClock() {
+        MyLogKt.isTimeVisible = true
+        MyLogKt.timeFormat = "'t='S"
+        MyLogKt.clock = { 42L }
+        MyLogKt.isClassNameVisible = false
+        MyLogKt.isMethodNameVisible = false
+        logD("x")
+        assertEquals("t=42 - => x", entries.single().message)
+    }
+
+    @Test
+    fun formattingFailureFallsBackToPlainMessage() {
+        MyLogKt.isTimeVisible = true
+        MyLogKt.clock = { throw IllegalStateException("clock") }
+        logD("still logged")
+        assertEquals("still logged", entries.single().message)
+    }
+
+    @Test
+    fun configureReplacesAllSettingsAtomically() {
+        MyLogKt.configure { copy(tag = "T", classNameLength = 3, methodNameLength = 4) }
+        assertEquals("T", MyLogKt.config.tag)
+        assertEquals(3, MyLogKt.config.classNameLength)
+        assertEquals(4, MyLogKt.config.methodNameLength)
+        assertTrue(MyLogKt.config.isLogsShown)
+    }
+
+    @Test
+    fun propertyAccessorsReadAndWriteTheConfig() {
+        MyLogKt.tag = "A"; assertEquals("A", MyLogKt.tag)
+        MyLogKt.customTagMode = CustomTagMode.REPLACE; assertEquals(CustomTagMode.REPLACE, MyLogKt.customTagMode)
+        MyLogKt.packageName = "p"; assertEquals("p", MyLogKt.packageName)
+        MyLogKt.isLogsShown = false; assertFalse(MyLogKt.isLogsShown)
+        MyLogKt.isThreadNameVisible = true; assertTrue(MyLogKt.isThreadNameVisible)
+        MyLogKt.isTimeVisible = true; assertTrue(MyLogKt.isTimeVisible)
+        MyLogKt.isPackageNameVisible = true; assertTrue(MyLogKt.isPackageNameVisible)
+        MyLogKt.isClassNameVisible = false; assertFalse(MyLogKt.isClassNameVisible)
+        MyLogKt.isMethodNameVisible = false; assertFalse(MyLogKt.isMethodNameVisible)
+        MyLogKt.isSpacingEnabled = true; assertTrue(MyLogKt.isSpacingEnabled)
+        MyLogKt.isLengthShouldWrap = false; assertFalse(MyLogKt.isLengthShouldWrap)
+        MyLogKt.truncationMarker = "~"; assertEquals("~", MyLogKt.truncationMarker)
+        MyLogKt.classNameLength = 1; assertEquals(1, MyLogKt.classNameLength)
+        MyLogKt.packageAndClassNameLength = 2; assertEquals(2, MyLogKt.packageAndClassNameLength)
+        MyLogKt.methodNameLength = 3; assertEquals(3, MyLogKt.methodNameLength)
+        MyLogKt.threadNameLength = 4; assertEquals(4, MyLogKt.threadNameLength)
+        MyLogKt.timeFormat = "HH"; assertEquals("HH", MyLogKt.timeFormat)
+    }
+
+    @Test
+    fun concurrentConfigurationNeverLosesUpdates() {
+        val threads = (1..8).map { i ->
+            Thread { repeat(200) { MyLogKt.configure { copy(classNameLength = classNameLength + 1) } } }
+        }
+        val before = MyLogKt.config.classNameLength
+        threads.forEach { it.start() }
+        threads.forEach { it.join() }
+        assertEquals(before + 8 * 200, MyLogKt.config.classNameLength)
     }
 }

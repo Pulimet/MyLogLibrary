@@ -19,6 +19,7 @@ public class MyApplication extends Application {
         // Kotlin version
         MyLogKt kt = MyLogKt.INSTANCE;
         kt.setLogsShown(BuildConfig.DEBUG);
+        kt.setTag("MyLog");
         kt.setThreadNameVisible(BuildConfig.isThreadNameVisible);
         kt.setTimeVisible(BuildConfig.isTimeVisible);
         kt.setPackageNameVisible(BuildConfig.isPackageNameVisible);
