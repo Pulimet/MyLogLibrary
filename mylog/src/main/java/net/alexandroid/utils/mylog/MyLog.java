@@ -7,16 +7,27 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
-import java.util.Calendar;
+import java.util.Date;
 import java.util.Locale;
 
+/**
+ * @deprecated Java version is no longer developed, use the Kotlin version (MyLogKt).
+ */
+@Deprecated
 public class MyLog {
-    private static String sTag = "MyLog";
-    private static boolean sShowLogs = true;
-    private static boolean sIsPackageNameVisible = false;
-    private static boolean sIsThreadIdVisible = false;
-    private static boolean sIsTimeVisible = true;
-    private static String sPackageName;
+    private static volatile String sTag = "MyLog";
+    private static volatile boolean sShowLogs = false;
+    private static volatile boolean sIsPackageNameVisible = false;
+    private static volatile boolean sIsThreadIdVisible = false;
+    private static volatile boolean sIsTimeVisible = true;
+    private static volatile String sPackageName;
+
+    private static final ThreadLocal<DateFormat> TIME_FORMAT = new ThreadLocal<DateFormat>() {
+        @Override
+        protected DateFormat initialValue() {
+            return new SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault());
+        }
+    };
 
     public static void init(Context appContext) {
         sPackageName = appContext.getPackageName();
@@ -38,7 +49,7 @@ public class MyLog {
     }
 
     public static void setTag(String pTag) {
-        sTag = pTag + " - ";
+        sTag = pTag;
     }
 
     public static void setPackageNameVisibility(boolean newValue) {
@@ -118,28 +129,43 @@ public class MyLog {
     }
 
     private static void logIt(int level, String msg, Throwable t, String customTag) {
-        StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
-        if (stackTrace != null && stackTrace.length > 5) {
-            StackTraceElement element = stackTrace[5];
+        String fullTag = customTag == null ? sTag : sTag + ">" + customTag;
+        String text;
+        try {
+            text = buildMessage(findCaller(new Throwable().getStackTrace()), msg, t);
+        } catch (Exception e) {
+            text = msg;
+        }
+        Log.println(level, fullTag, text);
+    }
 
-            StringBuilder result = new StringBuilder();
-            if (sIsTimeVisible) {
-                result.append(getTime()).append(" - ");
-            }
+    private static StackTraceElement findCaller(StackTraceElement[] stackTrace) {
+        String libClass = MyLog.class.getName();
+        for (StackTraceElement element : stackTrace) {
+            if (!libClass.equals(element.getClassName())) return element;
+        }
+        return null;
+    }
 
-            if (sIsThreadIdVisible) {
-                result.append("T:").append(getThreadId()).append(" | ");
-            }
+    private static String buildMessage(StackTraceElement element, String msg, Throwable t) {
+        StringBuilder result = new StringBuilder();
+        if (sIsTimeVisible) {
+            result.append(getTime()).append(" - ");
+        }
 
+        if (sIsThreadIdVisible) {
+            result.append("T:").append(getThreadId()).append(" | ");
+        }
+
+        if (element != null) {
             // Class
             StringBuilder simpleClassName = new StringBuilder();
             String fullClassName = element.getClassName();
 
-
-            if (sIsPackageNameVisible) {
+            if (sIsPackageNameVisible && sPackageName != null) {
                 simpleClassName.append(fullClassName.replace(sPackageName, ""));
             } else {
-                simpleClassName.append(fullClassName.substring(fullClassName.lastIndexOf('.')));
+                simpleClassName.append(fullClassName.substring(fullClassName.lastIndexOf('.') + 1));
             }
 
             while (simpleClassName.length() < (sIsPackageNameVisible ? 35 : 15)) {
@@ -153,21 +179,20 @@ public class MyLog {
             methodName.append("()");
             while (methodName.length() < 25) methodName.append(" ");
             result.append(methodName).append(" => ");
-
-            // Message
-            result.append(msg);
-
-            if (t != null) {
-                StringWriter sw = new StringWriter();
-                PrintWriter pw = new PrintWriter(sw);
-                t.printStackTrace(pw);
-                pw.flush();
-                result.append("\n Throwable: ");
-                result.append(sw.toString());
-            }
-
-            Log.println(level, customTag == null ? sTag : sTag + ">" + customTag, result.toString());
         }
+
+        // Message
+        result.append(msg);
+
+        if (t != null) {
+            StringWriter sw = new StringWriter();
+            PrintWriter pw = new PrintWriter(sw);
+            t.printStackTrace(pw);
+            pw.flush();
+            result.append("\n Throwable: ");
+            result.append(sw.toString());
+        }
+        return result.toString();
     }
 
     private static StringBuilder getThreadId() {
@@ -177,8 +202,7 @@ public class MyLog {
     }
 
     private static String getTime() {
-        DateFormat df = new SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault());
-        return df.format(Calendar.getInstance().getTime());
+        return TIME_FORMAT.get().format(new Date());
     }
 
 }

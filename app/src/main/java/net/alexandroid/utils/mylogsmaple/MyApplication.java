@@ -17,6 +17,17 @@ public class MyApplication extends Application {
         MyLog.d("init");
 
         // Kotlin version
+        MyLogKt kt = MyLogKt.INSTANCE;
+        kt.setLogsShown(BuildConfig.DEBUG);
+        kt.setThreadNameVisible(BuildConfig.isThreadNameVisible);
+        kt.setTimeVisible(BuildConfig.isTimeVisible);
+        kt.setPackageNameVisible(BuildConfig.isPackageNameVisible);
+        kt.setClassNameVisible(BuildConfig.isClassNameVisible);
+        kt.setMethodNameVisible(BuildConfig.isMethodNameVisible);
+        kt.setSpacingEnabled(BuildConfig.isSpacingEnabled);
+        kt.setLengthShouldWrap(BuildConfig.isLengthShouldWrap);
+        kt.setClassNameLength(BuildConfig.classNameLength);
+        kt.setMethodNameLength(BuildConfig.methodNameLength);
         logD("init");
     }
 }

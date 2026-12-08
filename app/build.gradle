@@ -29,7 +29,5 @@ dependencies {
 
     implementation project(':mylog')
     implementation project(':mylogkt')
-    //implementation 'net.alexandroid.utils:mylog:1.5'
-    //implementation 'net.alexandroid.utils:mylogkt:1.11'
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
 }

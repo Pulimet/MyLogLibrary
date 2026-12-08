@@ -1,14 +1,7 @@
 # MyLog - Library
 Simple android logger (2020)
 
-Java version: 
-[ ![Download](https://api.bintray.com/packages/pulimet/utils/mylog/images/download.svg) ](https://bintray.com/pulimet/utils/mylog/_latestVersion)
-
-Kotlin version: 
-[ ![Download](https://api.bintray.com/packages/pulimet/utils/mylogkt/images/download.svg) ](https://bintray.com/pulimet/utils/mylogkt/_latestVersion)
-
-
- [![Android Arsenal](https://img.shields.io/badge/Android%20Arsenal-MyLog-brightgreen.svg?style=flat)](https://android-arsenal.com/details/1/6422)      <a href="http://www.methodscount.com/?lib=net.alexandroid.utils%3Amylog%3A1.1"><img src="https://img.shields.io/badge/Methods and size-23 | 3 KB-e91e63.svg"/></a> [![License](https://img.shields.io/badge/license-Apache%202-green.svg)](https://www.apache.org/licenses/LICENSE-2.0) 
+[![Android Arsenal](https://img.shields.io/badge/Android%20Arsenal-MyLog-brightgreen.svg?style=flat)](https://android-arsenal.com/details/1/6422)      <a href="http://www.methodscount.com/?lib=net.alexandroid.utils%3Amylog%3A1.1"><img src="https://img.shields.io/badge/Methods and size-23 | 3 KB-e91e63.svg"/></a> [![License](https://img.shields.io/badge/license-Apache%202-green.svg)](https://www.apache.org/licenses/LICENSE-2.0) 
 
 # Medium article about this library
 https://bit.ly/2Noc2SO
@@ -30,12 +23,16 @@ dependencies {
 - Consider adding following proguard rule:
 
 ```sh
-# Remove all log* methods from prpject
+# Remove all log* methods from project
 -assumenosideeffects class net.alexandroid.utils.mylogkt.MyLogKtKt { *; }
 # Remove specific logger methods
 -assumenosideeffects class net.alexandroid.utils.mylogkt.MyLogKtKt {
     public static *** logD$default(...);
     public static *** logW$default(...);
+    public static *** debug$default(...);
+    public static *** info$default(...);
+    public static *** warn$default(...);
+    public static *** verbose$default(...);
 }
 ```
 
@@ -49,7 +46,7 @@ public class MyApplication extends Application {
         
         // Kotlin from Kotlin (Optional, to allow isPackageNameVisible = true)
         MyLogKt.packageName = packageName
-        MyLogKt.isLogsShown = BuildConfig.DEBUG
+        MyLogKt.isLogsShown = BuildConfig.DEBUG // Logs are OFF by default, enable them explicitly
         MyLogKt.tag = "STATIC CUSTOM TAG"
 
         // Other Kotlin version configurations
@@ -60,6 +57,7 @@ public class MyApplication extends Application {
         MyLogKt.isPackageNameVisible = false
         MyLogKt.isClassNameVisible = true
         MyLogKt.isMethodNameVisible = true
+        MyLogKt.isSpacingEnabled = true
         MyLogKt.isLengthShouldWrap = true
 
         MyLogKt.classNameLength = 15
@@ -87,20 +85,22 @@ public class MyApplication extends Application {
     logE("Empty 4")
     logV("Empty 5")
 
-   // Same functions
+    // Same functions
     debug("Empty 1")
     info("Empty 2")
     warn("Empty 3")
-    error("Empty 4")
     verbose("Empty 5")
+
+    // Lazy message, the lambda runs only when logs are enabled
+    logD { "Expensive " + computeSomething() }
 
     logD("Custom tag example 1", "CustomTag1")
 
     logE("Show Exception", t = NullPointerException())
-}
-```    
+```
 
 # Release notes
+- Next (kotlin version) - Logs are disabled by default (`MyLogKt.isLogsShown = false`), removed the `error` alias because it shadowed `kotlin.error()` (use `logE`), lazy `logX { }` variants, fixed crash on short stack traces, exact caller class matching, thread safe settings, cached time formatter
 - 1.13(kotlin version) - Added "debug, info, warn, error, verbose" functions
 - 1.12(kotlin version) - Allow more configurations
 - 1.11(kotlin version) - Refactoring, classes/methods wrapping
@@ -148,7 +148,7 @@ MyLogKt.isTimeVisible = false
 
 ```sh
 MyLog.setThreadIdVisibility(true); 
-MyLogKt.isThreadIdVisible = true
+MyLogKt.isThreadNameVisible = true
 ```
 <img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/9.PNG">
 

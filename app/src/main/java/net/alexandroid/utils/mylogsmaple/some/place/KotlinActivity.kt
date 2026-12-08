@@ -1,6 +1,8 @@
 package net.alexandroid.utils.mylogsmaple.some.place
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
 import kotlinx.android.synthetic.main.activity_kotlin.*
 import net.alexandroid.utils.mylogkt.*
@@ -15,21 +17,7 @@ class KotlinActivity : AppCompatActivity() {
         setContentView(R.layout.activity_kotlin)
         setSupportActionBar(toolbar)
 
-        setParamsFromLocalProperties()
-
         fab.setOnClickListener { log() }
-    }
-
-    private fun setParamsFromLocalProperties() {
-        MyLogKt.isThreadNameVisible = BuildConfig.isThreadNameVisible
-        MyLogKt.isTimeVisible = BuildConfig.isTimeVisible
-        MyLogKt.isPackageNameVisible = BuildConfig.isPackageNameVisible
-        MyLogKt.isClassNameVisible = BuildConfig.isClassNameVisible
-        MyLogKt.isMethodNameVisible = BuildConfig.isMethodNameVisible
-        MyLogKt.isSpacingEnabled = BuildConfig.isSpacingEnabled
-        MyLogKt.isLengthShouldWrap = BuildConfig.isLengthShouldWrap
-        MyLogKt.classNameLength = BuildConfig.classNameLength
-        MyLogKt.methodNameLength = BuildConfig.methodNameLength
     }
 
     private fun log() {
@@ -83,9 +71,10 @@ class KotlinActivity : AppCompatActivity() {
         MyLogKt.isThreadNameVisible = true
         logW("Show thread name enabled")
         thread { logD("Other thread") }
-        Thread.sleep(500)
-        logD("===============================================================")
-        MyLogKt.isThreadNameVisible = false
+        Handler(Looper.getMainLooper()).postDelayed({
+            logD("===============================================================")
+            MyLogKt.isThreadNameVisible = false
+        }, 500)
     }
 
     private fun hideTime() {
@@ -95,6 +84,8 @@ class KotlinActivity : AppCompatActivity() {
         MyLogKt.isTimeVisible = false
         logW("Show time disabled")
         logD("===============================================================")
+        MyLogKt.timeFormat = "HH:mm:ss.SSS"
+        MyLogKt.isTimeVisible = BuildConfig.isTimeVisible
     }
 
     private fun showPackageName() {
