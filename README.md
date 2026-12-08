@@ -7,6 +7,7 @@
 Time, thread, class and method, aligned in neat columns, right in Logcat.
 
 [![Android Arsenal](https://img.shields.io/badge/Android%20Arsenal-MyLog-brightgreen.svg?style=flat)](https://android-arsenal.com/details/1/6422)
+[![](https://jitpack.io/v/Pulimet/MyLogLibrary.svg)](https://jitpack.io/#Pulimet/MyLogLibrary)
 [![License](https://img.shields.io/badge/license-Apache%202-green.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 
 [Quick start](#quick-start) | [Usage](#usage) | [Configuration](#configuration) | [Release builds](#release-builds) | [Logcat setup](#logcat-setup) | [Java version](#java-version-deprecated) | [Changelog](#changelog)
