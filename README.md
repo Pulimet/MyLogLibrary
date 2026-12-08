@@ -1,159 +1,301 @@
-# MyLog - Library
-Simple android logger (2020)
+<div align="center">
 
-[![Android Arsenal](https://img.shields.io/badge/Android%20Arsenal-MyLog-brightgreen.svg?style=flat)](https://android-arsenal.com/details/1/6422)      <a href="http://www.methodscount.com/?lib=net.alexandroid.utils%3Amylog%3A1.1"><img src="https://img.shields.io/badge/Methods and size-23 | 3 KB-e91e63.svg"/></a> [![License](https://img.shields.io/badge/license-Apache%202-green.svg)](https://www.apache.org/licenses/LICENSE-2.0) 
+# MyLog
 
-# Medium article about this library
-https://bit.ly/2Noc2SO
+**A tiny Android logger that tells you where every log came from.**
 
-# Installation
+Time, thread, class and method, aligned in neat columns, right in Logcat.
 
-- Add the dependency from Maven Central to your app's (not project) build.gradle file:
+[![Android Arsenal](https://img.shields.io/badge/Android%20Arsenal-MyLog-brightgreen.svg?style=flat)](https://android-arsenal.com/details/1/6422)
+[![License](https://img.shields.io/badge/license-Apache%202-green.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 
-```sh
+[Quick start](#quick-start) | [Usage](#usage) | [Configuration](#configuration) | [Release builds](#release-builds) | [Logcat setup](#logcat-setup) | [Java version](#java-version-deprecated) | [Changelog](#changelog)
+
+</div>
+
+<img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/6.PNG">
+
+## Why MyLog
+
+- **Zero boilerplate.** `logD("hello")` prints `MainActivity # onCreate() => hello`. No tag constants.
+- **Readable columns.** Class, method and thread names are padded and truncated (with `…`) so lines align.
+- **Safe by default.** Logs are off until you turn them on, so a release build never leaks data by accident.
+- **Cheap when disabled.** Lazy `logD { ... }` overloads skip building the message entirely.
+- **Testable.** Immutable config, atomic updates, and a replaceable output sink.
+- **Small.** Pure Kotlin, no dependencies besides the Android SDK. minSdk 21.
+
+## Quick start
+
+**1. Add the dependency** (Maven Central, in your app module):
+
+```kotlin
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    implementation 'net.alexandroid.utils:mylogkt:2.0.0'
+    implementation("net.alexandroid.utils:mylogkt:2.0.0")
 }
 ```
 
-- Consider adding following proguard rule:
+**2. Enable logging** once, for example in your `Application` class:
 
-```sh
-# Remove all log* methods from project
--assumenosideeffects class net.alexandroid.utils.mylogkt.MyLogKtKt { *; }
-# Remove specific logger methods
--assumenosideeffects class net.alexandroid.utils.mylogkt.MyLogKtKt {
-    public static *** logD$default(...);
-    public static *** logW$default(...);
-    public static *** debug$default(...);
-    public static *** info$default(...);
-    public static *** warn$default(...);
-    public static *** verbose$default(...);
-}
-```
-
-- Next (All the settings below  are optional):
-
-```sh
-public class MyApplication extends Application {
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        
-        // Kotlin from Kotlin (Optional, to allow isPackageNameVisible = true)
-        MyLogKt.packageName = packageName
-        MyLogKt.isLogsShown = BuildConfig.DEBUG // Logs are OFF by default, enable them explicitly
-        MyLogKt.tag = "STATIC CUSTOM TAG"
-
-        // Other Kotlin version configurations
-        MyLogKt.packageName = ""
-        MyLogKt.isLogsShown = true
-        MyLogKt.isThreadNameVisible = false
-        MyLogKt.isTimeVisible = true
-        MyLogKt.isPackageNameVisible = false
-        MyLogKt.isClassNameVisible = true
-        MyLogKt.isMethodNameVisible = true
-        MyLogKt.isSpacingEnabled = true
-        MyLogKt.isLengthShouldWrap = true
-
-        MyLogKt.classNameLength = 15
-        MyLogKt.packageAndClassNameLength = 35
-        MyLogKt.methodNameLength = 15
-        MyLogKt.threadNameLength = 6
-        MyLogKt.timeFormat = "HH:mm:ss.SSS"
+```kotlin
+class MyApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        MyLogKt.isLogsShown = BuildConfig.DEBUG // logs are OFF by default
     }
 }
 ```
 
-* Also don't forget to add: android:name=".MyApplication" at your application tag in AndroidManifest.xml
-```sh
- <application
-        android:name=".MyApplication"
-        ...>
+Register it in `AndroidManifest.xml`:
+
+```xml
+<application android:name=".MyApplication" ... />
 ```
 
-# How I use it
+**3. Log:**
 
-```sh
-    logD("Empty 1")
-    logI("Empty 2")
-    logW("Empty 3")
-    logE("Empty 4")
-    logV("Empty 5")
-
-    // Same functions
-    debug("Empty 1")
-    info("Empty 2")
-    warn("Empty 3")
-    verbose("Empty 5")
-
-    // Lazy message, the lambda runs only when logs are enabled
-    logD { "Expensive " + computeSomething() }
-
-    logD("Custom tag example 1", "CustomTag1")
-
-    logE("Show Exception", t = NullPointerException())
+```kotlin
+logD("Hello")
 ```
 
-# Release notes
-- 2.0.0 (kotlin version) / 1.6.0 (java version) - Published to Maven Central (jCenter is closed), immutable `LogConfig` with atomic `MyLogKt.configure { copy(...) }`, `customTagMode` (APPEND/REPLACE), `truncationMarker`, minSdk 21, built with AGP 9 / Kotlin 2.5. Logs are disabled by default (`MyLogKt.isLogsShown = false`), removed the `error` alias because it shadowed `kotlin.error()` (use `logE`), lazy `logX { }` variants, fixed crash on short stack traces, exact caller class matching, thread safe settings, cached time formatter
-- 1.13(kotlin version) - Added "debug, info, warn, error, verbose" functions
-- 1.12(kotlin version) - Allow more configurations
-- 1.11(kotlin version) - Refactoring, classes/methods wrapping
-- 1.9 (kotlin version) - Allow logging functions to be empty
-- 1.8 (kotlin version) - Remove init, thread name instead of tread id
-- 1.7 (kotlin version) - Koltin library bug fixes
-- 1.5 - Bug fix + Kotlin version
-- 1.4 - Custom tag support<br>
-- 1.3 - AndroidX migration, Target 29<br>
-- 1.2 - Add MyLog.e(String msg, Throwable t) - (by @davidHarush), 2 new constructors
+```
+D/MyLog: 06:48:48.873 - MainActivity    # onCreate()       => Hello
+```
 
+## Usage
 
-## Stage 1 - Remove logcat headers
-Usualy logs look like below:  <br> 
-<img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/1.PNG">
+```kotlin
+// Levels
+logV("verbose")
+logD("debug")
+logI("info")
+logW("warning")
+logE("error")
+logA("assert")
 
-First go to Configure Logcat Header:  <br> 
-<img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/2.PNG">
+// Readable aliases
+verbose("..."); debug("..."); info("..."); warn("...")
 
-Uncheck all options and press OK:  <br> 
-<img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/3.PNG">
+// Lazy message: the lambda runs only when logs are enabled
+logD { "Expensive " + computeSomething() }
 
-Now your logs looks like below:   <br> 
-<img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/4.PNG">
+// Custom tag
+logD("Custom tag example", "CustomTag")
 
-## Stage 2 - Customize logs color scheme
-File -> Settings -> Editor -> Colors & Fonts -> Android Logcat
-<img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/5.PNG">
+// Exceptions
+logE("Something failed", t = NullPointerException())
+```
 
-## Stage 3 - Library customization
-Default: <br> 
-<img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/6.PNG">
+> `error()` is intentionally not provided, it would shadow `kotlin.error()`. Use `logE`.
 
-```sh
-MyLog.setPackageNameVisibility(true); 
+### Custom tag modes
+
+| Mode | Logcat tag for `logD("m", "Net")` | Use it for |
+|---|---|---|
+| `APPEND` (default) | `MyLog>Net` | Keeping the base tag visible |
+| `REPLACE` | `Net` | Exact `tag:Net` filters in Logcat |
+
+```kotlin
+MyLogKt.customTagMode = CustomTagMode.REPLACE
+```
+
+## Configuration
+
+Every setting is optional. Change them one by one:
+
+```kotlin
+MyLogKt.tag = "MyApp"
+MyLogKt.isThreadNameVisible = true
+```
+
+or replace several at once, atomically and thread safe:
+
+```kotlin
+MyLogKt.configure {
+    copy(
+        tag = "MyApp",
+        isLogsShown = BuildConfig.DEBUG,
+        isThreadNameVisible = true,
+        timeFormat = "HH:mm:ss"
+    )
+}
+```
+
+| Setting | Default | Description |
+|---|---|---|
+| `isLogsShown` | `false` | Master switch |
+| `tag` | `"MyLog"` | Logcat tag |
+| `customTagMode` | `APPEND` | How a custom tag combines with `tag` |
+| `isTimeVisible` | `true` | Prefix with time |
+| `timeFormat` | `"HH:mm:ss.SSS"` | `SimpleDateFormat` pattern |
+| `isThreadNameVisible` | `false` | Show `T:<thread>` |
+| `isClassNameVisible` | `true` | Show the calling class |
+| `isMethodNameVisible` | `true` | Show the calling method |
+| `isPackageNameVisible` | `false` | Show the package path instead of the bare class name |
+| `packageName` | `""` | Your app package, stripped from the path (set to `packageName` when package names are visible) |
+| `isSpacingEnabled` | `true` | Pad columns so lines align |
+| `isLengthShouldWrap` | `true` | Truncate names that exceed their column width |
+| `truncationMarker` | `"…"` | Suffix of a truncated name |
+| `classNameLength` | `15` | Class column width |
+| `packageAndClassNameLength` | `35` | Class column width when the package is visible |
+| `methodNameLength` | `15` | Method column width |
+| `threadNameLength` | `6` | Thread column width (padding only) |
+
+### Visual examples
+
+Package name visible:
+
+```kotlin
 MyLogKt.isPackageNameVisible = true
 ```
 <img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/7.PNG">
 
-```sh
-MyLog.setIsTimeVisible(false);
+Time hidden:
+
+```kotlin
 MyLogKt.isTimeVisible = false
 ```
 <img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/8.PNG">
 
-```sh
-MyLog.setThreadIdVisibility(true); 
+Thread name visible:
+
+```kotlin
 MyLogKt.isThreadNameVisible = true
 ```
 <img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/9.PNG">
 
- <br>  <br>  <br> 
-# License
+### Redirecting output
+
+Logs go to Logcat by default. Replace the sink to capture or forward them (for example in tests):
+
+```kotlin
+MyLogKt.printer = LogPrinter { level, tag, message ->
+    // level is an android.util.Log priority
+}
+```
+
+## Release builds
+
+Logs are disabled by default, so nothing prints unless you enable them. To also remove the calls from your release bytecode, add ProGuard/R8 rules to your app:
+
+```proguard
+# Remove every MyLog call
+-assumenosideeffects class net.alexandroid.utils.mylogkt.MyLogKtKt { *; }
+
+# Or remove only specific ones
+-assumenosideeffects class net.alexandroid.utils.mylogkt.MyLogKtKt {
+    public static *** logD$default(...);
+    public static *** logV$default(...);
+}
+```
+
+## Logcat setup
+
+Make Logcat show only what MyLog prints.
+
+<details>
+<summary>Remove the Logcat header</summary>
+
+Usually logs look like this:
+
+<img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/1.PNG">
+
+Open Configure Logcat Header:
+
+<img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/2.PNG">
+
+Uncheck all options and press OK:
+
+<img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/3.PNG">
+
+Now your logs look like this:
+
+<img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/4.PNG">
+
+MyLog already prints a time stamp, so hiding the Logcat one avoids duplicates. From a terminal, `adb logcat -v brief` does the same.
+
+</details>
+
+<details>
+<summary>Customize the color scheme</summary>
+
+File -> Settings -> Editor -> Colors & Fonts -> Android Logcat
+
+<img src="https://raw.githubusercontent.com/Pulimet/MyLogLibrary/master/art/5.PNG">
+
+</details>
+
+## Sample app
+
+The `app` module demonstrates every option, in both Kotlin and Java. Open the project in Android Studio and run it, then tap the floating button to print the demo logs.
+
+## Development
+
+Requires JDK 21 and the Android SDK (compileSdk 36).
+
+```sh
+./gradlew testDebugUnitTest                  # unit tests (JVM)
+./gradlew :mylogkt:connectedDebugAndroidTest # Logcat test on a device or emulator
+./gradlew assembleDebug                      # build the sample app
+./gradlew publishToMavenLocal                # publish both libraries locally
+```
+
+## Java version (deprecated)
+
+The original Java logger is kept for existing users. New projects should use the Kotlin version above.
+
+```groovy
+dependencies {
+    implementation 'net.alexandroid.utils:mylog:1.6.0'
+}
+```
+
+```java
+public class MyApplication extends Application {
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        MyLog.init(this, "MyLog", BuildConfig.DEBUG); // Context, tag, show logs?
+    }
+}
+```
+
+```java
+MyLog.setTag("STATIC CUSTOM TAG");
+MyLog.d("Empty 1");
+MyLog.d("CustomTag", "Custom tag example message");
+MyLog.e("Show Exception", new NullPointerException());
+
+MyLog.setPackageNameVisibility(true);
+MyLog.setIsTimeVisible(false);
+MyLog.setThreadIdVisibility(true);
+```
+
+## Changelog
+
+| Version | Notes |
+|---|---|
+| 2.0.0 (Kotlin) / 1.6.0 (Java) | Published to Maven Central (jCenter is closed). Immutable `LogConfig` with atomic `MyLogKt.configure {}`. `customTagMode`, `truncationMarker`, lazy `logX {}` overloads, replaceable `printer`. **Breaking:** logs are off by default, the `error` alias is removed. Fixed a crash on short stack traces, exact caller class matching, thread safe settings, cached time formatter. Built with AGP 9 and Kotlin 2.5 |
+| 1.13 (Kotlin) | Added `debug`, `info`, `warn`, `error`, `verbose` functions |
+| 1.12 (Kotlin) | More configuration options |
+| 1.11 (Kotlin) | Refactoring, class and method name wrapping |
+| 1.9 (Kotlin) | Allow logging functions with an empty message |
+| 1.8 (Kotlin) | Removed `init`, thread name instead of thread id |
+| 1.7 (Kotlin) | Bug fixes |
+| 1.5 | Bug fix, Kotlin version |
+| 1.4 | Custom tag support |
+| 1.3 | AndroidX migration, target 29 |
+| 1.2 | `MyLog.e(String msg, Throwable t)` (by @davidHarush), 2 new constructors |
+
+## More
+
+[Medium article about this library](https://bit.ly/2Noc2SO)
+
+## License
+
 ```
 Copyright 2017 Alexey Korolev
 
@@ -169,58 +311,3 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ```
-
-
-# Deprecated - Java version => Installation
-
-- Add the dependency from Maven Central to your app's (not project) build.gradle file:
-
-```sh
-repositories {
-    mavenCentral()
-}
-
-dependencies {
-    implementation 'net.alexandroid.utils:mylog:1.6.0'
-}
-```
-
-- Next:
-
-```sh
-public class MyApplication extends Application {
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        
-        // Java (Mandatory)
-        MyLog.init(this, "MyLog", BuildConfig.DEBUG); // Context,  Tag,   Show logs?
-    }
-}
-```
-
-
-# How I use it
-
-```sh
-@Override
-protected void onCreate(Bundle savedInstanceState) {
-    super.onCreate(savedInstanceState);
-    setContentView(R.layout.activity_main);
-    
-    // Java lib
-    MyLog.setTag("STATIC CUSTOM TAG");
-    MyLog.d("Empty 1");
-    MyLog.i("Empty 2");
-    MyLog.w("Empty 3");
-    MyLog.e("Empty 4");
-
-    MyLog.d("CustomTag", "Custom tag example message");
-
-    MyLog.e("Show Exception", new NullPointerException());
-}
-```    
-
-
-
- 
